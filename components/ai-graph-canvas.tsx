@@ -9,8 +9,6 @@ import { SidePanel } from "@/components/side-panel";
 import { AddNodeModal } from "@/components/add-node-modal";
 import { Toolbar } from "@/components/toolbar";
 import { Legend } from "@/components/legend";
-import { useCanvasInteraction } from "@/hooks/use-canvas-interaction";
-import { cn } from "@/lib/utils";
 
 function uid() {
   return Math.random().toString(36).slice(2, 10);
@@ -29,7 +27,8 @@ export function AIGraphCanvas() {
   const [mousePos, setMousePos] = useState<{ x: number; y: number } | null>(null);
   const [isPanningCanvas, setIsPanningCanvas] = useState(false);
 
-  const containerRef = useRef<HTMLDivElement>(null);
+  // The canvas-world container — zoom/pan happens here, NOT on the outer wrapper
+  const canvasRef = useRef<HTMLDivElement>(null);
   const lastPanMouse = useRef({ x: 0, y: 0 });
   const panRef = useRef(pan);
   const zoomRef = useRef(zoom);
@@ -39,35 +38,54 @@ export function AIGraphCanvas() {
   const selectedNode = nodes.find((n) => n.id === selectedNodeId) ?? null;
   const selectedEdge = edges.find((e) => e.id === selectedEdgeId) ?? null;
 
-  // Compute canvas-space mouse position
+  // Convert client coords → canvas-world coords
   const clientToCanvas = useCallback((clientX: number, clientY: number) => {
-    if (!containerRef.current) return { x: 0, y: 0 };
-    const rect = containerRef.current.getBoundingClientRect();
+    if (!canvasRef.current) return { x: 0, y: 0 };
+    const rect = canvasRef.current.getBoundingClientRect();
     return {
       x: (clientX - rect.left - panRef.current.x) / zoomRef.current,
       y: (clientY - rect.top - panRef.current.y) / zoomRef.current,
     };
   }, []);
 
-  // Canvas interactions
-  const { onWheel } = useCanvasInteraction({
-    zoom,
-    pan,
-    onZoomChange: setZoom,
-    onPanChange: setPan,
-  });
+  // ── Wheel zoom — scoped to canvasRef ──────────────────────────────────────
+  useEffect(() => {
+    const el = canvasRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const delta = -e.deltaY * 0.001;
+      const newZoom = Math.max(0.12, Math.min(3, zoomRef.current + delta * zoomRef.current));
+      const rect = el.getBoundingClientRect();
+      const mouseX = e.clientX - rect.left;
+      const mouseY = e.clientY - rect.top;
+      const scaleDiff = newZoom / zoomRef.current;
+      setPan((p) => ({
+        x: mouseX - (mouseX - p.x) * scaleDiff,
+        y: mouseY - (mouseY - p.y) * scaleDiff,
+      }));
+      setZoom(newZoom);
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, []);
 
+  // ── Pan via mouse drag on canvas background ───────────────────────────────
   const handleCanvasMouseDown = useCallback(
     (e: React.MouseEvent<HTMLDivElement>) => {
-      if (e.button === 0 && !e.shiftKey && !isLinkMode) {
-        // Only start panning if clicking on bg (not a node)
+      if (e.button === 0 && !isLinkMode) {
         const target = e.target as HTMLElement;
-        if (target === e.currentTarget || target.tagName === "svg" || target.tagName === "rect") {
+        const onBg =
+          target === e.currentTarget ||
+          target.tagName === "svg" ||
+          target.tagName === "rect" ||
+          target.closest("[data-canvas-bg]") !== null;
+        if (onBg) {
           setIsPanningCanvas(true);
           lastPanMouse.current = { x: e.clientX, y: e.clientY };
         }
       }
-      if ((e.button === 1 || e.shiftKey) && e.button !== 2) {
+      if (e.button === 1 || (e.button === 0 && e.shiftKey)) {
         setIsPanningCanvas(true);
         lastPanMouse.current = { x: e.clientX, y: e.clientY };
         e.preventDefault();
@@ -91,14 +109,15 @@ export function AIGraphCanvas() {
     [isPanningCanvas, pendingSource, clientToCanvas]
   );
 
-  const handleCanvasMouseUp = useCallback(() => {
-    setIsPanningCanvas(false);
-  }, []);
+  const handleCanvasMouseUp = useCallback(() => setIsPanningCanvas(false), []);
 
   const handleCanvasClick = useCallback(
     (e: React.MouseEvent<HTMLDivElement>) => {
       const target = e.target as HTMLElement;
-      const onBg = target === e.currentTarget || target.tagName === "svg" || target.tagName === "rect";
+      const onBg =
+        target === e.currentTarget ||
+        target.tagName === "svg" ||
+        target.tagName === "rect";
       if (onBg) {
         setSelectedNodeId(null);
         setSelectedEdgeId(null);
@@ -111,7 +130,7 @@ export function AIGraphCanvas() {
     [isLinkMode, pendingSource]
   );
 
-  // Node interactions
+  // ── Node interactions ─────────────────────────────────────────────────────
   const handleSelectNode = useCallback(
     (id: string) => {
       if (isLinkMode || pendingSource) {
@@ -120,14 +139,7 @@ export function AIGraphCanvas() {
           setSelectedNodeId(null);
           setSelectedEdgeId(null);
         } else if (pendingSource !== id) {
-          // Create edge
-          const newEdge: GraphEdge = {
-            id: `e-${uid()}`,
-            source: pendingSource,
-            target: id,
-            label: "",
-            dashed: false,
-          };
+          const newEdge: GraphEdge = { id: `e-${uid()}`, source: pendingSource, target: id, label: "", dashed: false };
           setEdges((prev) => [...prev, newEdge]);
           setSelectedEdgeId(newEdge.id);
           setPendingSource(null);
@@ -145,13 +157,7 @@ export function AIGraphCanvas() {
   const handlePendingClick = useCallback(
     (targetId: string) => {
       if (pendingSource && pendingSource !== targetId) {
-        const newEdge: GraphEdge = {
-          id: `e-${uid()}`,
-          source: pendingSource,
-          target: targetId,
-          label: "",
-          dashed: false,
-        };
+        const newEdge: GraphEdge = { id: `e-${uid()}`, source: pendingSource, target: targetId, label: "", dashed: false };
         setEdges((prev) => [...prev, newEdge]);
         setSelectedEdgeId(newEdge.id);
         setPendingSource(null);
@@ -166,13 +172,17 @@ export function AIGraphCanvas() {
     setNodes((prev) => prev.map((n) => (n.id === id ? { ...n, x, y } : n)));
   }, []);
 
-  // Edge interactions
+  const handleResize = useCallback((id: string, width: number, height: number) => {
+    setNodes((prev) => prev.map((n) => (n.id === id ? { ...n, width, height } : n)));
+  }, []);
+
+  // ── Edge interactions ─────────────────────────────────────────────────────
   const handleEdgeClick = useCallback((edgeId: string) => {
     setSelectedEdgeId(edgeId);
     setSelectedNodeId(null);
   }, []);
 
-  // CRUD
+  // ── CRUD ──────────────────────────────────────────────────────────────────
   const handleUpdateNode = useCallback((updated: GraphNode) => {
     setNodes((prev) => prev.map((n) => (n.id === updated.id ? updated : n)));
   }, []);
@@ -192,14 +202,11 @@ export function AIGraphCanvas() {
     setSelectedEdgeId(null);
   }, []);
 
-  const handleAddNode = useCallback(
-    (partial: Omit<GraphNode, "id">) => {
-      const newNode: GraphNode = { ...partial, id: `node-${uid()}` };
-      setNodes((prev) => [...prev, newNode]);
-      setSelectedNodeId(newNode.id);
-    },
-    []
-  );
+  const handleAddNode = useCallback((partial: Omit<GraphNode, "id">) => {
+    const newNode: GraphNode = { ...partial, id: `node-${uid()}` };
+    setNodes((prev) => [...prev, newNode]);
+    setSelectedNodeId(newNode.id);
+  }, []);
 
   const handleStartLink = useCallback((id: string) => {
     setPendingSource(id);
@@ -217,23 +224,24 @@ export function AIGraphCanvas() {
     }
   }, [isLinkMode, pendingSource]);
 
-  // Viewport helpers
+  // ── Viewport helpers ──────────────────────────────────────────────────────
   const handleZoomIn = () => setZoom((z) => Math.min(3, z * 1.25));
-  const handleZoomOut = () => setZoom((z) => Math.max(0.15, z * 0.8));
+  const handleZoomOut = () => setZoom((z) => Math.max(0.12, z * 0.8));
+
   const handleFitView = useCallback(() => {
-    if (!containerRef.current || nodes.length === 0) return;
-    const rect = containerRef.current.getBoundingClientRect();
+    if (!canvasRef.current || nodes.length === 0) return;
+    const rect = canvasRef.current.getBoundingClientRect();
     const xs = nodes.map((n) => n.x);
     const ys = nodes.map((n) => n.y);
-    const minX = Math.min(...xs) - 120;
-    const maxX = Math.max(...xs) + 120;
-    const minY = Math.min(...ys) - 80;
-    const maxY = Math.max(...ys) + 80;
+    const minX = Math.min(...xs) - 140;
+    const maxX = Math.max(...xs) + 140;
+    const minY = Math.min(...ys) - 100;
+    const maxY = Math.max(...ys) + 100;
     const graphW = maxX - minX;
     const graphH = maxY - minY;
     const scaleX = rect.width / graphW;
     const scaleY = rect.height / graphH;
-    const newZoom = Math.max(0.15, Math.min(1.5, Math.min(scaleX, scaleY) * 0.9));
+    const newZoom = Math.max(0.12, Math.min(1.5, Math.min(scaleX, scaleY) * 0.9));
     setPan({
       x: (rect.width - graphW * newZoom) / 2 - minX * newZoom,
       y: (rect.height - graphH * newZoom) / 2 - minY * newZoom,
@@ -246,7 +254,7 @@ export function AIGraphCanvas() {
     setPan({ x: 80, y: 80 });
   }, []);
 
-  // Keyboard shortcuts
+  // ── Keyboard shortcuts ────────────────────────────────────────────────────
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement).tagName;
@@ -268,26 +276,26 @@ export function AIGraphCanvas() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [handleToggleLinkMode, selectedNodeId, selectedEdgeId, handleDeleteNode, handleDeleteEdge]);
 
-  const canvasCenter = {
-    x: (containerRef.current ? containerRef.current.clientWidth / 2 - pan.x : 400) / zoom,
-    y: (containerRef.current ? containerRef.current.clientHeight / 2 - pan.y : 300) / zoom,
-  };
-
   const hasPendingOrLink = isLinkMode || !!pendingSource;
 
+  const canvasCenter = {
+    x: (canvasRef.current ? canvasRef.current.clientWidth / 2 - pan.x : 400) / zoom,
+    y: (canvasRef.current ? canvasRef.current.clientHeight / 2 - pan.y : 300) / zoom,
+  };
+
   return (
+    // Outer shell — fixed, never zoomed, clips the canvas area
     <div className="relative w-full h-screen overflow-hidden bg-[#070c1a] font-sans">
-      {/* Starfield background */}
       <StarField />
 
-      {/* Header bar */}
+      {/* ── Header — fixed, outside the zoomed canvas ── */}
       <header
         className="absolute top-0 left-0 right-0 z-40 flex items-center justify-between px-6 py-3.5"
-        style={{ borderBottom: "1px solid rgba(255,255,255,0.05)" }}
+        style={{ borderBottom: "1px solid rgba(255,255,255,0.05)", pointerEvents: "auto" }}
       >
         <div className="flex items-center gap-3">
           <div
-            className="flex items-center justify-center w-7 h-7 rounded-md"
+            className="flex items-center justify-center w-7 h-7 rounded-md flex-shrink-0"
             style={{ background: "rgba(96,165,250,0.15)", border: "1px solid rgba(96,165,250,0.3)" }}
           >
             <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
@@ -303,12 +311,8 @@ export function AIGraphCanvas() {
             </svg>
           </div>
           <div>
-            <div className="text-[13px] font-semibold text-slate-200 tracking-tight">
-              AI Knowledge Graph
-            </div>
-            <div className="text-[10px] text-slate-600 tracking-wide">
-              History · Concepts · Companies · Debates
-            </div>
+            <div className="text-[13px] font-semibold text-slate-200 tracking-tight">AI Knowledge Graph</div>
+            <div className="text-[10px] text-slate-600 tracking-wide">History · Concepts · Companies · Debates</div>
           </div>
         </div>
 
@@ -328,7 +332,7 @@ export function AIGraphCanvas() {
         </div>
       </header>
 
-      {/* Status bar for pending link */}
+      {/* ── Link-mode status bar — fixed ── */}
       {hasPendingOrLink && (
         <div
           className="absolute top-[60px] left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 px-4 py-2 rounded-full text-[12px] font-medium"
@@ -337,6 +341,7 @@ export function AIGraphCanvas() {
             border: "1px solid rgba(96,165,250,0.4)",
             color: "#93c5fd",
             backdropFilter: "blur(12px)",
+            pointerEvents: "auto",
           }}
         >
           <div className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse" />
@@ -352,9 +357,9 @@ export function AIGraphCanvas() {
         </div>
       )}
 
-      {/* Canvas */}
+      {/* ── Canvas viewport — this is the ONLY element that receives wheel events ── */}
       <div
-        ref={containerRef}
+        ref={canvasRef}
         className="absolute inset-0 pt-[56px]"
         style={{ cursor: isPanningCanvas ? "grabbing" : hasPendingOrLink ? "crosshair" : "default" }}
         onMouseDown={handleCanvasMouseDown}
@@ -362,18 +367,19 @@ export function AIGraphCanvas() {
         onMouseUp={handleCanvasMouseUp}
         onMouseLeave={handleCanvasMouseUp}
         onClick={handleCanvasClick}
-        onWheel={(e) => { e.preventDefault(); onWheel(e); }}
+        // NOTE: wheel is handled via addEventListener in useEffect (passive: false) above
       >
-        {/* Transformed canvas world */}
+        {/* Transformed world — nodes + edges live here */}
         <div
+          data-canvas-bg="true"
           style={{
             transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
             transformOrigin: "0 0",
             position: "absolute",
             inset: 0,
+            willChange: "transform",
           }}
         >
-          {/* Edge layer (SVG) */}
           <EdgeLayer
             edges={edges}
             nodes={nodes}
@@ -383,30 +389,26 @@ export function AIGraphCanvas() {
             onEdgeClick={handleEdgeClick}
           />
 
-          {/* Node cards */}
           {nodes.map((node) => (
             <GraphNodeCard
               key={node.id}
               node={node}
               isSelected={selectedNodeId === node.id}
               isPendingSource={pendingSource === node.id}
-              isPendingTarget={
-                !!pendingSource && pendingSource !== node.id
-              }
+              isPendingTarget={!!pendingSource && pendingSource !== node.id}
               onSelect={handleSelectNode}
               onDragEnd={handleDragEnd}
+              onResize={handleResize}
               onPendingClick={handlePendingClick}
               zoom={zoom}
-              pan={pan}
             />
           ))}
         </div>
       </div>
 
-      {/* Legend */}
+      {/* ── Fixed UI overlays — not zoomed ── */}
       <Legend className="absolute bottom-6 left-6 z-30" />
 
-      {/* Help hints */}
       <div
         className="absolute bottom-6 left-1/2 -translate-x-1/2 z-30 flex items-center gap-4 text-[10px] text-slate-700 uppercase tracking-widest"
         style={{ pointerEvents: "none" }}
@@ -417,10 +419,9 @@ export function AIGraphCanvas() {
         <span>·</span>
         <span>Click node to edit</span>
         <span>·</span>
-        <span>N to add · L to link · Esc to deselect</span>
+        <span>N to add · L to link · Del to delete</span>
       </div>
 
-      {/* Side panel */}
       <SidePanel
         selectedNode={selectedNode}
         selectedEdge={selectedEdge}
@@ -432,9 +433,9 @@ export function AIGraphCanvas() {
         onUpdateEdge={handleUpdateEdge}
         onDeleteEdge={handleDeleteEdge}
         onStartLink={handleStartLink}
+        onResizeNode={handleResize}
       />
 
-      {/* Add Node Modal */}
       <AddNodeModal
         isOpen={showAddModal}
         onClose={() => setShowAddModal(false)}
@@ -445,14 +446,14 @@ export function AIGraphCanvas() {
   );
 }
 
-// Static starfield
+// Deterministic starfield — never re-renders
 function StarField() {
   const stars = React.useMemo(() => {
     return Array.from({ length: 180 }, (_, i) => ({
       id: i,
       x: (i * 137.508) % 100,
       y: (i * 97.311) % 100,
-      r: ((i * 31.7) % 10 > 8 ? 1.2 : (i * 31.7) % 10 > 5 ? 0.7 : 0.35),
+      r: (i * 31.7) % 10 > 8 ? 1.2 : (i * 31.7) % 10 > 5 ? 0.7 : 0.35,
       opacity: 0.05 + ((i * 17) % 30) / 100,
     }));
   }, []);
@@ -461,14 +462,7 @@ function StarField() {
     <div className="absolute inset-0 pointer-events-none overflow-hidden">
       <svg width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
         {stars.map((s) => (
-          <circle
-            key={s.id}
-            cx={`${s.x}%`}
-            cy={`${s.y}%`}
-            r={s.r}
-            fill="white"
-            opacity={s.opacity}
-          />
+          <circle key={s.id} cx={`${s.x}%`} cy={`${s.y}%`} r={s.r} fill="white" opacity={s.opacity} />
         ))}
       </svg>
     </div>

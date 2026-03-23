@@ -5,8 +5,10 @@ import type { GraphNode, GraphEdge, NodeCategory } from "@/lib/graph-data";
 import {
   CATEGORY_COLORS,
   CATEGORY_LABELS,
+  DEFAULT_NODE_WIDTH,
+  DEFAULT_NODE_HEIGHT,
 } from "@/lib/graph-data";
-import { X, Trash2, Link2, Check } from "lucide-react";
+import { X, Trash2, Link2, Check, Minus, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface SidePanelProps {
@@ -20,6 +22,7 @@ interface SidePanelProps {
   onUpdateEdge: (edge: GraphEdge) => void;
   onDeleteEdge: (id: string) => void;
   onStartLink: (id: string) => void;
+  onResizeNode: (id: string, width: number, height: number) => void;
 }
 
 const CATEGORIES: NodeCategory[] = [
@@ -44,6 +47,7 @@ export function SidePanel({
   onUpdateEdge,
   onDeleteEdge,
   onStartLink,
+  onResizeNode,
 }: SidePanelProps) {
   const [nodeTitle, setNodeTitle] = useState("");
   const [nodeDesc, setNodeDesc] = useState("");
@@ -53,7 +57,6 @@ export function SidePanel({
   const prevNodeId = React.useRef<string | null>(null);
   const prevEdgeId = React.useRef<string | null>(null);
 
-  // Sync local state when selection changes
   React.useEffect(() => {
     if (selectedNode && selectedNode.id !== prevNodeId.current) {
       setNodeTitle(selectedNode.title);
@@ -88,19 +91,11 @@ export function SidePanel({
 
   const isVisible = selectedNode !== null || selectedEdge !== null;
 
-  // Find connected nodes for an edge
-  const edgeSourceNode = selectedEdge
-    ? nodes.find((n) => n.id === selectedEdge.source)
-    : null;
-  const edgeTargetNode = selectedEdge
-    ? nodes.find((n) => n.id === selectedEdge.target)
-    : null;
+  const edgeSourceNode = selectedEdge ? nodes.find((n) => n.id === selectedEdge.source) : null;
+  const edgeTargetNode = selectedEdge ? nodes.find((n) => n.id === selectedEdge.target) : null;
 
-  // Find connections for selected node
   const nodeConnections = selectedNode
-    ? edges.filter(
-        (e) => e.source === selectedNode.id || e.target === selectedNode.id
-      )
+    ? edges.filter((e) => e.source === selectedNode.id || e.target === selectedNode.id)
     : [];
 
   return (
@@ -111,7 +106,7 @@ export function SidePanel({
         isVisible ? "translate-x-0" : "translate-x-full"
       )}
       style={{
-        background: "rgba(9, 14, 28, 0.95)",
+        background: "rgba(9, 14, 28, 0.97)",
         backdropFilter: "blur(20px)",
         WebkitBackdropFilter: "blur(20px)",
         borderLeft: "1px solid rgba(255,255,255,0.07)",
@@ -119,7 +114,7 @@ export function SidePanel({
     >
       {/* Header */}
       <div
-        className="flex items-center justify-between px-5 py-4"
+        className="flex items-center justify-between px-5 py-4 flex-shrink-0"
         style={{ borderBottom: "1px solid rgba(255,255,255,0.06)" }}
       >
         <span className="text-xs font-medium uppercase tracking-widest text-slate-400">
@@ -134,28 +129,20 @@ export function SidePanel({
       </div>
 
       <div className="flex-1 overflow-y-auto px-5 py-4 space-y-5">
-        {/* NODE EDITOR */}
+        {/* ── NODE EDITOR ─────────────────────────────────────── */}
         {selectedNode && (
           <>
             {/* Category badge */}
             <div className="flex items-center gap-2">
-              <div
-                className="w-2 h-2 rounded-full"
-                style={{ background: CATEGORY_COLORS[selectedNode.category] }}
-              />
-              <span
-                className="text-[10px] font-semibold uppercase tracking-widest"
-                style={{ color: CATEGORY_COLORS[selectedNode.category] }}
-              >
+              <div className="w-2 h-2 rounded-full" style={{ background: CATEGORY_COLORS[selectedNode.category] }} />
+              <span className="text-[10px] font-semibold uppercase tracking-widest" style={{ color: CATEGORY_COLORS[selectedNode.category] }}>
                 {CATEGORY_LABELS[selectedNode.category]}
               </span>
             </div>
 
             {/* Title */}
             <div className="space-y-1.5">
-              <label className="text-[10px] uppercase tracking-widest text-slate-500">
-                Title
-              </label>
+              <label className="text-[10px] uppercase tracking-widest text-slate-500">Title</label>
               <input
                 value={nodeTitle}
                 onChange={(e) => setNodeTitle(e.target.value)}
@@ -167,9 +154,7 @@ export function SidePanel({
 
             {/* Description */}
             <div className="space-y-1.5">
-              <label className="text-[10px] uppercase tracking-widest text-slate-500">
-                Description
-              </label>
+              <label className="text-[10px] uppercase tracking-widest text-slate-500">Description</label>
               <textarea
                 value={nodeDesc}
                 onChange={(e) => setNodeDesc(e.target.value)}
@@ -181,9 +166,7 @@ export function SidePanel({
 
             {/* Category selector */}
             <div className="space-y-2">
-              <label className="text-[10px] uppercase tracking-widest text-slate-500">
-                Category
-              </label>
+              <label className="text-[10px] uppercase tracking-widest text-slate-500">Category</label>
               <div className="grid grid-cols-2 gap-1.5">
                 {CATEGORIES.map((cat) => (
                   <button
@@ -197,25 +180,84 @@ export function SidePanel({
                     )}
                     style={
                       nodeCategory === cat
-                        ? {
-                            background: `${CATEGORY_COLORS[cat]}18`,
-                            borderColor: `${CATEGORY_COLORS[cat]}60`,
-                            color: CATEGORY_COLORS[cat],
-                          }
+                        ? { background: `${CATEGORY_COLORS[cat]}18`, borderColor: `${CATEGORY_COLORS[cat]}60`, color: CATEGORY_COLORS[cat] }
                         : {}
                     }
                   >
-                    <div
-                      className="w-1.5 h-1.5 rounded-full flex-shrink-0"
-                      style={{ background: CATEGORY_COLORS[cat] }}
-                    />
+                    <div className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: CATEGORY_COLORS[cat] }} />
                     {CATEGORY_LABELS[cat]}
                   </button>
                 ))}
               </div>
             </div>
 
-            {/* Connections */}
+            {/* Node Size */}
+            <div className="space-y-2">
+              <label className="text-[10px] uppercase tracking-widest text-slate-500">Node Size</label>
+              <div className="grid grid-cols-2 gap-2">
+                {/* Width stepper */}
+                <div className="space-y-1">
+                  <span className="text-[9px] text-slate-600 uppercase tracking-widest">Width</span>
+                  <div className="flex items-center gap-1">
+                    <button
+                      onClick={() => onResizeNode(selectedNode.id, Math.max(120, (selectedNode.width ?? DEFAULT_NODE_WIDTH) - 20), selectedNode.height ?? DEFAULT_NODE_HEIGHT)}
+                      className="w-6 h-6 flex items-center justify-center rounded border border-white/10 text-slate-500 hover:text-slate-300 hover:border-white/20 transition-colors flex-shrink-0"
+                    >
+                      <Minus size={10} />
+                    </button>
+                    <span className="flex-1 text-center text-[11px] text-slate-400 tabular-nums">
+                      {Math.round(selectedNode.width ?? DEFAULT_NODE_WIDTH)}
+                    </span>
+                    <button
+                      onClick={() => onResizeNode(selectedNode.id, (selectedNode.width ?? DEFAULT_NODE_WIDTH) + 20, selectedNode.height ?? DEFAULT_NODE_HEIGHT)}
+                      className="w-6 h-6 flex items-center justify-center rounded border border-white/10 text-slate-500 hover:text-slate-300 hover:border-white/20 transition-colors flex-shrink-0"
+                    >
+                      <Plus size={10} />
+                    </button>
+                  </div>
+                </div>
+                {/* Height stepper */}
+                <div className="space-y-1">
+                  <span className="text-[9px] text-slate-600 uppercase tracking-widest">Height</span>
+                  <div className="flex items-center gap-1">
+                    <button
+                      onClick={() => onResizeNode(selectedNode.id, selectedNode.width ?? DEFAULT_NODE_WIDTH, Math.max(48, (selectedNode.height ?? DEFAULT_NODE_HEIGHT) - 20))}
+                      className="w-6 h-6 flex items-center justify-center rounded border border-white/10 text-slate-500 hover:text-slate-300 hover:border-white/20 transition-colors flex-shrink-0"
+                    >
+                      <Minus size={10} />
+                    </button>
+                    <span className="flex-1 text-center text-[11px] text-slate-400 tabular-nums">
+                      {Math.round(selectedNode.height ?? DEFAULT_NODE_HEIGHT)}
+                    </span>
+                    <button
+                      onClick={() => onResizeNode(selectedNode.id, selectedNode.width ?? DEFAULT_NODE_WIDTH, (selectedNode.height ?? DEFAULT_NODE_HEIGHT) + 20)}
+                      className="w-6 h-6 flex items-center justify-center rounded border border-white/10 text-slate-500 hover:text-slate-300 hover:border-white/20 transition-colors flex-shrink-0"
+                    >
+                      <Plus size={10} />
+                    </button>
+                  </div>
+                </div>
+              </div>
+              {/* Quick size presets */}
+              <div className="flex gap-1.5">
+                {[
+                  { label: "S", w: 160, h: 64 },
+                  { label: "M", w: 220, h: 90 },
+                  { label: "L", w: 280, h: 140 },
+                  { label: "XL", w: 340, h: 200 },
+                ].map((preset) => (
+                  <button
+                    key={preset.label}
+                    onClick={() => onResizeNode(selectedNode.id, preset.w, preset.h)}
+                    className="flex-1 py-1 rounded text-[10px] font-medium border border-white/8 text-slate-500 hover:text-slate-300 hover:border-white/20 transition-colors"
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Connections list */}
             {nodeConnections.length > 0 && (
               <div className="space-y-2">
                 <label className="text-[10px] uppercase tracking-widest text-slate-500">
@@ -223,36 +265,14 @@ export function SidePanel({
                 </label>
                 <div className="space-y-1">
                   {nodeConnections.map((e) => {
-                    const other = nodes.find(
-                      (n) =>
-                        n.id ===
-                        (e.source === selectedNode.id ? e.target : e.source)
-                    );
+                    const other = nodes.find((n) => n.id === (e.source === selectedNode.id ? e.target : e.source));
                     const isOut = e.source === selectedNode.id;
                     return (
-                      <div
-                        key={e.id}
-                        className="flex items-center gap-2 px-2.5 py-1.5 rounded-md bg-white/3 border border-white/5"
-                      >
-                        <span className="text-slate-600 text-[10px]">
-                          {isOut ? "→" : "←"}
-                        </span>
-                        <div
-                          className="w-1.5 h-1.5 rounded-full flex-shrink-0"
-                          style={{
-                            background: other
-                              ? CATEGORY_COLORS[other.category]
-                              : "#64748b",
-                          }}
-                        />
-                        <span className="text-[11px] text-slate-400 flex-1 truncate">
-                          {other?.title ?? e.target}
-                        </span>
-                        {e.label && (
-                          <span className="text-[9px] text-slate-600 truncate max-w-[80px]">
-                            {e.label}
-                          </span>
-                        )}
+                      <div key={e.id} className="flex items-center gap-2 px-2.5 py-1.5 rounded-md bg-white/3 border border-white/5">
+                        <span className="text-slate-600 text-[10px]">{isOut ? "→" : "←"}</span>
+                        <div className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: other ? CATEGORY_COLORS[other.category] : "#64748b" }} />
+                        <span className="text-[11px] text-slate-400 flex-1 truncate">{other?.title ?? e.target}</span>
+                        {e.label && <span className="text-[9px] text-slate-600 truncate max-w-[80px]">{e.label}</span>}
                       </div>
                     );
                   })}
@@ -287,60 +307,28 @@ export function SidePanel({
           </>
         )}
 
-        {/* EDGE EDITOR */}
+        {/* ── EDGE EDITOR ─────────────────────────────────────── */}
         {selectedEdge && !selectedNode && (
           <>
             <div className="space-y-1">
-              <div className="text-[10px] uppercase tracking-widest text-slate-500 mb-3">
-                Connection
-              </div>
-              {/* Endpoints */}
+              <div className="text-[10px] uppercase tracking-widest text-slate-500 mb-3">Connection</div>
               <div className="flex items-center gap-2 p-3 rounded-md bg-white/3 border border-white/6">
                 <div className="flex-1 text-center">
-                  <div
-                    className="w-2 h-2 rounded-full mx-auto mb-1"
-                    style={{
-                      background: edgeSourceNode
-                        ? CATEGORY_COLORS[edgeSourceNode.category]
-                        : "#64748b",
-                    }}
-                  />
-                  <div className="text-[11px] text-slate-300 font-medium truncate">
-                    {edgeSourceNode?.title ?? selectedEdge.source}
-                  </div>
-                  <div className="text-[9px] text-slate-600 mt-0.5">
-                    {edgeSourceNode
-                      ? CATEGORY_LABELS[edgeSourceNode.category]
-                      : ""}
-                  </div>
+                  <div className="w-2 h-2 rounded-full mx-auto mb-1" style={{ background: edgeSourceNode ? CATEGORY_COLORS[edgeSourceNode.category] : "#64748b" }} />
+                  <div className="text-[11px] text-slate-300 font-medium truncate">{edgeSourceNode?.title ?? selectedEdge.source}</div>
+                  <div className="text-[9px] text-slate-600 mt-0.5">{edgeSourceNode ? CATEGORY_LABELS[edgeSourceNode.category] : ""}</div>
                 </div>
                 <div className="text-slate-600 text-lg">→</div>
                 <div className="flex-1 text-center">
-                  <div
-                    className="w-2 h-2 rounded-full mx-auto mb-1"
-                    style={{
-                      background: edgeTargetNode
-                        ? CATEGORY_COLORS[edgeTargetNode.category]
-                        : "#64748b",
-                    }}
-                  />
-                  <div className="text-[11px] text-slate-300 font-medium truncate">
-                    {edgeTargetNode?.title ?? selectedEdge.target}
-                  </div>
-                  <div className="text-[9px] text-slate-600 mt-0.5">
-                    {edgeTargetNode
-                      ? CATEGORY_LABELS[edgeTargetNode.category]
-                      : ""}
-                  </div>
+                  <div className="w-2 h-2 rounded-full mx-auto mb-1" style={{ background: edgeTargetNode ? CATEGORY_COLORS[edgeTargetNode.category] : "#64748b" }} />
+                  <div className="text-[11px] text-slate-300 font-medium truncate">{edgeTargetNode?.title ?? selectedEdge.target}</div>
+                  <div className="text-[9px] text-slate-600 mt-0.5">{edgeTargetNode ? CATEGORY_LABELS[edgeTargetNode.category] : ""}</div>
                 </div>
               </div>
             </div>
 
-            {/* Label */}
             <div className="space-y-1.5">
-              <label className="text-[10px] uppercase tracking-widest text-slate-500">
-                Label / Note
-              </label>
+              <label className="text-[10px] uppercase tracking-widest text-slate-500">Label / Note</label>
               <input
                 value={edgeLabel}
                 onChange={(e) => setEdgeLabel(e.target.value)}
@@ -350,33 +338,21 @@ export function SidePanel({
               />
             </div>
 
-            {/* Style toggle */}
             <div className="flex items-center gap-3">
               <button
                 onClick={() => setEdgeDashed(!edgeDashed)}
                 className={cn(
                   "flex items-center gap-2 px-3 py-1.5 rounded-md text-[11px] font-medium border transition-all",
-                  edgeDashed
-                    ? "border-blue-500/40 text-blue-400 bg-blue-500/10"
-                    : "border-white/10 text-slate-500 hover:text-slate-300"
+                  edgeDashed ? "border-blue-500/40 text-blue-400 bg-blue-500/10" : "border-white/10 text-slate-500 hover:text-slate-300"
                 )}
               >
                 <svg width="20" height="2" className="flex-shrink-0">
-                  <line
-                    x1="0"
-                    y1="1"
-                    x2="20"
-                    y2="1"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                    strokeDasharray={edgeDashed ? "4,3" : "0"}
-                  />
+                  <line x1="0" y1="1" x2="20" y2="1" stroke="currentColor" strokeWidth="1.5" strokeDasharray={edgeDashed ? "4,3" : "0"} />
                 </svg>
                 {edgeDashed ? "Dashed (indirect)" : "Solid (direct)"}
               </button>
             </div>
 
-            {/* Actions */}
             <div className="flex flex-col gap-2 pt-1">
               <button
                 onClick={handleSaveEdge}
