@@ -5,13 +5,13 @@ import { CATEGORY_COLORS, CATEGORY_LABELS } from "@/lib/graph-data";
 import type { NodeCategory } from "@/lib/graph-data";
 
 const CATEGORIES: { category: NodeCategory; label: string }[] = [
-  { category: "foundation", label: "Foundation" },
-  { category: "person",     label: "Pioneer" },
-  { category: "milestone",  label: "Milestone" },
-  { category: "concept",    label: "Concept" },
-  { category: "branch",     label: "Branch" },
-  { category: "company",    label: "Company" },
-  { category: "model",      label: "Model" },
+  { category: "foundation", label: "Base" },
+  { category: "person",     label: "Pionero/a" },
+  { category: "milestone",  label: "Hito" },
+  { category: "concept",    label: "Concepto" },
+  { category: "branch",     label: "Rama" },
+  { category: "company",    label: "Empresa" },
+  { category: "model",      label: "Modelo" },
   { category: "debate",     label: "Debate" },
 ];
 
@@ -31,7 +31,7 @@ export function Legend({ className }: LegendProps) {
       }}
     >
       <div className="text-[9px] uppercase tracking-widest text-slate-600 font-medium mb-1">
-        Legend
+        Referencias
       </div>
       {CATEGORIES.map(({ category, label }) => (
         <div key={category} className="flex items-center gap-2">
@@ -47,13 +47,13 @@ export function Legend({ className }: LegendProps) {
           <svg width="20" height="6">
             <line x1="0" y1="3" x2="20" y2="3" stroke="rgba(148,163,184,0.5)" strokeWidth="1.5" />
           </svg>
-          <span className="text-[10px] text-slate-500">Direct</span>
+          <span className="text-[10px] text-slate-500">Directa</span>
         </div>
         <div className="flex items-center gap-2">
           <svg width="20" height="6">
             <line x1="0" y1="3" x2="20" y2="3" stroke="rgba(148,163,184,0.3)" strokeWidth="1.5" strokeDasharray="4,3" />
           </svg>
-          <span className="text-[10px] text-slate-500">Indirect</span>
+          <span className="text-[10px] text-slate-500">Indirecta</span>
         </div>
       </div>
     </div>

@@ -59,7 +59,7 @@ export function AddNodeModal({ isOpen, onClose, onAdd, canvasCenter }: AddNodeMo
       >
         <div className="flex items-center justify-between">
           <span className="text-xs font-semibold uppercase tracking-widest text-slate-400">
-            New Node
+            Nuevo Nodo
           </span>
           <button
             onClick={onClose}
@@ -71,32 +71,32 @@ export function AddNodeModal({ isOpen, onClose, onAdd, canvasCenter }: AddNodeMo
 
         {/* Title */}
         <div className="space-y-1.5">
-          <label className="text-[10px] uppercase tracking-widest text-slate-500">Title</label>
+          <label className="text-[10px] uppercase tracking-widest text-slate-500">Título</label>
           <input
             autoFocus
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
             className="w-full bg-white/5 border border-white/10 rounded-md px-3 py-2 text-sm text-slate-200 outline-none focus:border-blue-500/50 transition-colors placeholder-slate-600"
-            placeholder="e.g. GPT-4, Neural Networks..."
+            placeholder="ej. GPT-4, Redes Neuronales..."
           />
         </div>
 
         {/* Description */}
         <div className="space-y-1.5">
-          <label className="text-[10px] uppercase tracking-widest text-slate-500">Description (optional)</label>
+          <label className="text-[10px] uppercase tracking-widest text-slate-500">Descripción (opcional)</label>
           <textarea
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             rows={3}
             className="w-full bg-white/5 border border-white/10 rounded-md px-3 py-2 text-sm text-slate-300 outline-none focus:border-blue-500/50 transition-colors resize-none leading-relaxed placeholder-slate-600"
-            placeholder="Describe this node..."
+            placeholder="Describí este nodo..."
           />
         </div>
 
         {/* Category */}
         <div className="space-y-2">
-          <label className="text-[10px] uppercase tracking-widest text-slate-500">Category</label>
+          <label className="text-[10px] uppercase tracking-widest text-slate-500">Categoría</label>
           <div className="grid grid-cols-2 gap-1.5">
             {CATEGORIES.map((cat) => (
               <button
@@ -130,7 +130,7 @@ export function AddNodeModal({ isOpen, onClose, onAdd, canvasCenter }: AddNodeMo
           className="flex items-center justify-center gap-2 w-full py-2.5 rounded-md text-[13px] font-medium text-blue-300 bg-blue-500/15 border border-blue-500/30 hover:bg-blue-500/25 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
         >
           <Check size={14} />
-          Add Node
+          Agregar Nodo
         </button>
       </div>
     </div>

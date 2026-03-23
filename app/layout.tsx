@@ -7,8 +7,8 @@ const _geist = Geist({ subsets: ["latin"] });
 const _geistMono = Geist_Mono({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: 'AI Knowledge Graph — History & Concepts of Artificial Intelligence',
-  description: 'An interactive visual knowledge graph mapping the history, concepts, milestones, companies, and debates of Artificial Intelligence.',
+  title: 'Grafo de Conocimiento IA — Historia y Conceptos de la Inteligencia Artificial',
+  description: 'Un mapa visual interactivo que conecta la historia, los conceptos, los hitos, las empresas y los debates de la Inteligencia Artificial.',
   generator: 'v0.app',
   icons: {
     icon: [
@@ -35,7 +35,7 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="en">
+    <html lang="es-AR">
       <body className="font-sans antialiased">
         {children}
         <Analytics />

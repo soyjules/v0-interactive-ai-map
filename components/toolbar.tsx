@@ -39,14 +39,14 @@ export function Toolbar({
       >
         <ToolButton
           icon={<Plus size={15} />}
-          label="Add Node"
+          label="Agregar Nodo"
           onClick={onAddNode}
           shortcut="N"
           primary
         />
         <ToolButton
           icon={<Link2 size={15} />}
-          label={isLinkMode ? "Cancel Link" : "Link Nodes"}
+          label={isLinkMode ? "Cancelar Conexión" : "Conectar Nodos"}
           onClick={onToggleLinkMode}
           shortcut="L"
           active={isLinkMode}
@@ -66,17 +66,17 @@ export function Toolbar({
           borderColor: "rgba(255,255,255,0.08)",
         }}
       >
-        <ToolButton icon={<ZoomOut size={15} />} label="Zoom Out" onClick={onZoomOut} />
+        <ToolButton icon={<ZoomOut size={15} />} label="Alejar" onClick={onZoomOut} />
         <div
           className="px-2.5 text-[11px] font-mono text-slate-400 min-w-[44px] text-center"
           style={{ letterSpacing: "0.02em" }}
         >
           {Math.round(zoom * 100)}%
         </div>
-        <ToolButton icon={<ZoomIn size={15} />} label="Zoom In" onClick={onZoomIn} />
+        <ToolButton icon={<ZoomIn size={15} />} label="Acercar" onClick={onZoomIn} />
         <div style={{ width: 1, height: 16, background: "rgba(255,255,255,0.08)", margin: "0 2px" }} />
-        <ToolButton icon={<Maximize2 size={14} />} label="Fit View" onClick={onFitView} />
-        <ToolButton icon={<RotateCcw size={14} />} label="Reset" onClick={onReset} />
+        <ToolButton icon={<Maximize2 size={14} />} label="Ajustar Vista" onClick={onFitView} />
+        <ToolButton icon={<RotateCcw size={14} />} label="Reiniciar" onClick={onReset} />
       </div>
     </div>
   );

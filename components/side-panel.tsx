@@ -118,7 +118,7 @@ export function SidePanel({
         style={{ borderBottom: "1px solid rgba(255,255,255,0.06)" }}
       >
         <span className="text-xs font-medium uppercase tracking-widest text-slate-400">
-          {selectedNode ? "Node Editor" : "Connection Editor"}
+          {selectedNode ? "Editor de Nodo" : "Editor de Conexión"}
         </span>
         <button
           onClick={onClose}
@@ -142,31 +142,31 @@ export function SidePanel({
 
             {/* Title */}
             <div className="space-y-1.5">
-              <label className="text-[10px] uppercase tracking-widest text-slate-500">Title</label>
+              <label className="text-[10px] uppercase tracking-widest text-slate-500">Título</label>
               <input
                 value={nodeTitle}
                 onChange={(e) => setNodeTitle(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && handleSaveNode()}
                 className="w-full bg-white/5 border border-white/10 rounded-md px-3 py-2 text-sm text-slate-200 outline-none focus:border-blue-500/50 focus:bg-white/8 transition-colors placeholder-slate-600"
-                placeholder="Node title"
+                placeholder="Título del nodo"
               />
             </div>
 
             {/* Description */}
             <div className="space-y-1.5">
-              <label className="text-[10px] uppercase tracking-widest text-slate-500">Description</label>
+              <label className="text-[10px] uppercase tracking-widest text-slate-500">Descripción</label>
               <textarea
                 value={nodeDesc}
                 onChange={(e) => setNodeDesc(e.target.value)}
                 rows={5}
                 className="w-full bg-white/5 border border-white/10 rounded-md px-3 py-2 text-sm text-slate-300 outline-none focus:border-blue-500/50 transition-colors resize-none leading-relaxed placeholder-slate-600"
-                placeholder="Describe this node..."
+                placeholder="Describí este nodo..."
               />
             </div>
 
             {/* Category selector */}
             <div className="space-y-2">
-              <label className="text-[10px] uppercase tracking-widest text-slate-500">Category</label>
+              <label className="text-[10px] uppercase tracking-widest text-slate-500">Categoría</label>
               <div className="grid grid-cols-2 gap-1.5">
                 {CATEGORIES.map((cat) => (
                   <button
@@ -193,11 +193,11 @@ export function SidePanel({
 
             {/* Node Size */}
             <div className="space-y-2">
-              <label className="text-[10px] uppercase tracking-widest text-slate-500">Node Size</label>
+              <label className="text-[10px] uppercase tracking-widest text-slate-500">Tamaño del Nodo</label>
               <div className="grid grid-cols-2 gap-2">
                 {/* Width stepper */}
                 <div className="space-y-1">
-                  <span className="text-[9px] text-slate-600 uppercase tracking-widest">Width</span>
+                  <span className="text-[9px] text-slate-600 uppercase tracking-widest">Ancho</span>
                   <div className="flex items-center gap-1">
                     <button
                       onClick={() => onResizeNode(selectedNode.id, Math.max(120, (selectedNode.width ?? DEFAULT_NODE_WIDTH) - 20), selectedNode.height ?? DEFAULT_NODE_HEIGHT)}
@@ -218,7 +218,7 @@ export function SidePanel({
                 </div>
                 {/* Height stepper */}
                 <div className="space-y-1">
-                  <span className="text-[9px] text-slate-600 uppercase tracking-widest">Height</span>
+                  <span className="text-[9px] text-slate-600 uppercase tracking-widest">Alto</span>
                   <div className="flex items-center gap-1">
                     <button
                       onClick={() => onResizeNode(selectedNode.id, selectedNode.width ?? DEFAULT_NODE_WIDTH, Math.max(48, (selectedNode.height ?? DEFAULT_NODE_HEIGHT) - 20))}
@@ -261,7 +261,7 @@ export function SidePanel({
             {nodeConnections.length > 0 && (
               <div className="space-y-2">
                 <label className="text-[10px] uppercase tracking-widest text-slate-500">
-                  Connections ({nodeConnections.length})
+                  Conexiones ({nodeConnections.length})
                 </label>
                 <div className="space-y-1">
                   {nodeConnections.map((e) => {
@@ -294,14 +294,14 @@ export function SidePanel({
                 className="flex items-center justify-center gap-2 w-full py-2 rounded-md text-[12px] font-medium text-slate-400 bg-white/3 border border-white/8 hover:bg-white/6 hover:text-slate-200 transition-all"
               >
                 <Link2 size={13} />
-                Connect to Another Node
+                Conectar con Otro Nodo
               </button>
               <button
                 onClick={() => onDeleteNode(selectedNode.id)}
                 className="flex items-center justify-center gap-2 w-full py-2 rounded-md text-[12px] font-medium text-red-400/70 bg-red-500/5 border border-red-500/10 hover:bg-red-500/10 hover:text-red-400 transition-all"
               >
                 <Trash2 size={13} />
-                Delete Node
+                Eliminar Nodo
               </button>
             </div>
           </>
@@ -311,7 +311,7 @@ export function SidePanel({
         {selectedEdge && !selectedNode && (
           <>
             <div className="space-y-1">
-              <div className="text-[10px] uppercase tracking-widest text-slate-500 mb-3">Connection</div>
+              <div className="text-[10px] uppercase tracking-widest text-slate-500 mb-3">Conexión</div>
               <div className="flex items-center gap-2 p-3 rounded-md bg-white/3 border border-white/6">
                 <div className="flex-1 text-center">
                   <div className="w-2 h-2 rounded-full mx-auto mb-1" style={{ background: edgeSourceNode ? CATEGORY_COLORS[edgeSourceNode.category] : "#64748b" }} />
@@ -328,13 +328,13 @@ export function SidePanel({
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-[10px] uppercase tracking-widest text-slate-500">Label / Note</label>
+              <label className="text-[10px] uppercase tracking-widest text-slate-500">Etiqueta / Nota</label>
               <input
                 value={edgeLabel}
                 onChange={(e) => setEdgeLabel(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && handleSaveEdge()}
                 className="w-full bg-white/5 border border-white/10 rounded-md px-3 py-2 text-sm text-slate-200 outline-none focus:border-blue-500/50 transition-colors placeholder-slate-600"
-                placeholder="Describe the relationship..."
+                placeholder="Describí la relación..."
               />
             </div>
 
@@ -349,7 +349,7 @@ export function SidePanel({
                 <svg width="20" height="2" className="flex-shrink-0">
                   <line x1="0" y1="1" x2="20" y2="1" stroke="currentColor" strokeWidth="1.5" strokeDasharray={edgeDashed ? "4,3" : "0"} />
                 </svg>
-                {edgeDashed ? "Dashed (indirect)" : "Solid (direct)"}
+                {edgeDashed ? "Discontinua (indirecta)" : "Continua (directa)"}
               </button>
             </div>
 
@@ -366,7 +366,7 @@ export function SidePanel({
                 className="flex items-center justify-center gap-2 w-full py-2 rounded-md text-[12px] font-medium text-red-400/70 bg-red-500/5 border border-red-500/10 hover:bg-red-500/10 hover:text-red-400 transition-all"
               >
                 <Trash2 size={13} />
-                Delete Connection
+                Eliminar Conexión
               </button>
             </div>
           </>

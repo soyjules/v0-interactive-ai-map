@@ -311,8 +311,8 @@ export function AIGraphCanvas() {
             </svg>
           </div>
           <div>
-            <div className="text-[13px] font-semibold text-slate-200 tracking-tight">AI Knowledge Graph</div>
-            <div className="text-[10px] text-slate-600 tracking-wide">History · Concepts · Companies · Debates</div>
+            <div className="text-[13px] font-semibold text-slate-200 tracking-tight">Grafo de Conocimiento IA</div>
+            <div className="text-[10px] text-slate-600 tracking-wide">Historia · Conceptos · Empresas · Debates</div>
           </div>
         </div>
 
@@ -328,7 +328,7 @@ export function AIGraphCanvas() {
         />
 
         <div className="text-[10px] text-slate-600 tracking-widest uppercase hidden lg:block">
-          {nodes.length} nodes · {edges.length} connections
+          {nodes.length} nodos · {edges.length} conexiones
         </div>
       </header>
 
@@ -346,13 +346,13 @@ export function AIGraphCanvas() {
         >
           <div className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse" />
           {pendingSource
-            ? `Click a target node to connect from "${nodes.find((n) => n.id === pendingSource)?.title ?? pendingSource}"`
-            : "Click a source node to start a connection"}
+            ? `Hacé clic en el nodo destino para conectar desde "${nodes.find((n) => n.id === pendingSource)?.title ?? pendingSource}"`
+            : "Hacé clic en un nodo origen para iniciar una conexión"}
           <button
             className="ml-2 text-blue-400/60 hover:text-blue-400 transition-colors"
             onClick={() => { setPendingSource(null); setIsLinkMode(false); }}
           >
-            Cancel
+            Cancelar
           </button>
         </div>
       )}
@@ -413,13 +413,13 @@ export function AIGraphCanvas() {
         className="absolute bottom-6 left-1/2 -translate-x-1/2 z-30 flex items-center gap-4 text-[10px] text-slate-700 uppercase tracking-widest"
         style={{ pointerEvents: "none" }}
       >
-        <span>Drag to pan</span>
+        <span>Arrastrá para mover</span>
         <span>·</span>
-        <span>Scroll to zoom</span>
+        <span>Scroll para zoom</span>
         <span>·</span>
-        <span>Click node to edit</span>
+        <span>Clic en nodo para editar</span>
         <span>·</span>
-        <span>N to add · L to link · Del to delete</span>
+        <span>N agregar · L conectar · Del eliminar</span>
       </div>
 
       <SidePanel
