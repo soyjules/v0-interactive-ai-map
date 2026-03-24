@@ -15,8 +15,21 @@ function uid() {
 }
 
 export function AIGraphCanvas() {
-  const [nodes, setNodes] = useState<GraphNode[]>(initialNodes);
-  const [edges, setEdges] = useState<GraphEdge[]>(initialEdges);
+  const [nodes, setNodes] = useState<GraphNode[]>(() => {
+    if (typeof window === "undefined") return initialNodes;
+    try {
+      const saved = localStorage.getItem("ai-graph-nodes");
+      return saved ? JSON.parse(saved) : initialNodes;
+    } catch { return initialNodes; }
+  });
+
+  const [edges, setEdges] = useState<GraphEdge[]>(() => {
+    if (typeof window === "undefined") return initialEdges;
+    try {
+      const saved = localStorage.getItem("ai-graph-edges");
+      return saved ? JSON.parse(saved) : initialEdges;
+    } catch { return initialEdges; }
+  });
   const [zoom, setZoom] = useState(0.55);
   const [pan, setPan] = useState({ x: 80, y: 80 });
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
@@ -34,6 +47,14 @@ export function AIGraphCanvas() {
   const zoomRef = useRef(zoom);
   useEffect(() => { panRef.current = pan; }, [pan]);
   useEffect(() => { zoomRef.current = zoom; }, [zoom]);
+
+  useEffect(() => {
+    localStorage.setItem("ai-graph-nodes", JSON.stringify(nodes));
+  }, [nodes]);
+
+  useEffect(() => {
+    localStorage.setItem("ai-graph-edges", JSON.stringify(edges));
+  }, [edges]);
 
   const selectedNode = nodes.find((n) => n.id === selectedNodeId) ?? null;
   const selectedEdge = edges.find((e) => e.id === selectedEdgeId) ?? null;
